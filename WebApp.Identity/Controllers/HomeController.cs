@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using WebApp.Identity.Models;
 
@@ -12,16 +15,45 @@ namespace WebApp.Identity.Controllers
     public class HomeController : Controller
     {
         private readonly UserManager<MyUser> _userManager;
+        
         public HomeController(UserManager<MyUser> userManager)
         {
             _userManager = userManager;
         }
+        
         public IActionResult Index()
         {
             return View();
         }
 
         public IActionResult Privacy()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Login(LoginModel model)
+        {
+            if (ModelState.IsValid)
+            {
+                var user = await _userManager.FindByNameAsync(model.UserName);
+                if (user != null && await _userManager.CheckPasswordAsync(user, model.Password))
+                {
+                    var identiy = new ClaimsIdentity("cookies");
+                    identiy.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.Id));
+                    identiy.AddClaim(new Claim(ClaimTypes.Name, user.UserName));
+
+                    await HttpContext.SignInAsync("cookies", new ClaimsPrincipal(identiy));
+
+                    return RedirectToAction("About");
+                }
+                ModelState.AddModelError("", "Usuário ou Senha Invalida");
+            }
+            return View();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Login()
         {
             return View();
         }
@@ -39,18 +71,28 @@ namespace WebApp.Identity.Controllers
                         Id = Guid.NewGuid().ToString(),
                         UserName = model.UserName
                     };
-                    var result = await _userManager.CreateAsync(
-                        user, model.Password);
+                    var result = await _userManager.CreateAsync(user, model.Password);
                 }
-
                 return View("Success");
             }
-
             return View();
         }
 
         [HttpGet]
         public async Task<IActionResult> Register()
+        {
+            return View();
+        }
+
+        [HttpGet]
+        [Authorize]
+        public IActionResult About()
+        {
+            return View();
+        }
+
+        [HttpGet]
+        public IActionResult Success()
         {
             return View();
         }
