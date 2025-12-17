@@ -10,25 +10,34 @@ using System.Threading.Tasks;
 
 namespace WebApp.Identity
 {
-    public class MyUserStore : IUserStore<MyUser>
+    public class MyUserStore : IUserStore<MyUser>, IUserPasswordStore<MyUser>
     {
         public async Task<IdentityResult> CreateAsync(MyUser user, CancellationToken cancellationToken)
         {
             using (var connection = GetOpenConnection())
             {
                 await connection.ExecuteAsync(
-                    "insert into Users(id, " +
-                    "UserName, " +
-                    "NormalizeUserName, " +
-                    "PasswordHash) " +
-                    "Values(@id, @userName, @normalizeUserName, @passwordHassh)",
-                    new
-                    {
-                        id = user.Id,
-                        userName = user.UserName,
-                        normalizeUserName = user.NormalizedUserName,
-                        passwordHash = user.PasswordHash
-                    });
+                    "INSERT INTO Users" +
+                        "(" +
+                            "id, " +
+                            "UserName, " +
+                            "NormalizeUserName, " +
+                            "PasswordHash" +
+                        ") " +
+                        "Values" +
+                        "(" +
+                            "@id, " +
+                            "@userName, " +
+                            "@normalizeUserName, " +
+                            "@passwordHash" +
+                        ")",
+                        new
+                        {
+                            id = user.Id,
+                            userName = user.UserName,
+                            normalizeUserName = user.NormalizedUserName,
+                            passwordHash = user.PasswordHash
+                        });
             }
             return IdentityResult.Success;
         }
@@ -109,21 +118,37 @@ namespace WebApp.Identity
             using (var connection = GetOpenConnection())
             {
                 await connection.ExecuteAsync(
-                    "UPDATE Users SET " + 
-                    "id                 = @id, " +
-                    "UserName           = @userName, " +
-                    "NormalizeUserName  = @normalizeUserName, " +
-                    "PasswordHash       = @passwordHash " +
-                    "WHERE id           = @id",
-                    new
-                    {
-                        id = user.Id,
-                        userName = user.UserName,
-                        normalizeUserName = user.NormalizedUserName,
-                        passwordHash = user.PasswordHash
-                    });
+                    "UPDATE Users SET " +
+                        "id                 = @id, " +
+                        "UserName           = @userName, " +
+                        "NormalizeUserName  = @normalizeUserName, " +
+                        "PasswordHash       = @passwordHash " +
+                        "WHERE id           = @id",
+                        new
+                        {
+                            id = user.Id,
+                            userName = user.UserName,
+                            normalizeUserName = user.NormalizedUserName,
+                            passwordHash = user.PasswordHash
+                        });
             }
             return IdentityResult.Success;
+        }
+
+        public Task SetPasswordHashAsync(MyUser user, string passwordHash, CancellationToken cancellationToken)
+        {
+            user.PasswordHash = passwordHash;
+            return Task.CompletedTask;
+        }
+
+        public Task<string> GetPasswordHashAsync(MyUser user, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(user.PasswordHash);
+        }
+
+        public Task<bool> HasPasswordAsync(MyUser user, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(user.PasswordHash != null);
         }
     }
 }
